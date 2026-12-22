@@ -1,0 +1,351 @@
+% Compile with XeLaTeX twice. Fonts: Latin Modern Roman, Latin Modern Math, Open Sans.
+\documentclass[11pt,a4paper]{article}
+\usepackage[left=23mm,right=23mm,top=23mm,bottom=23mm,headheight=16pt,headsep=13pt,footskip=30pt]{geometry}
+\usepackage{amsmath,fontspec,unicode-math,xcolor,booktabs,hyperref}
+\setmainfont{Latin Modern Roman}
+\setmathfont{Latin Modern Math}
+\setsansfont{Open Sans}
+\setmonofont{Latin Modern Mono}[Scale=MatchLowercase]
+\definecolor{ink}{HTML}{182B3D}
+\definecolor{sea}{HTML}{006964}
+\definecolor{muted}{HTML}{486172}
+\definecolor{line}{HTML}{AFCCCA}
+\hypersetup{pdftitle={Recovering order statistics from count moments on a finite grid},
+ pdfauthor={Y. Kenan Yılmaz},pdfsubject={Probability and formal verification},
+ colorlinks=true,urlcolor=sea,linkcolor=sea}
+\pagestyle{myheadings}
+\makeatletter
+\def\@oddhead{\vbox{\hbox to\textwidth{\sffamily\footnotesize\color{sea}\bfseries
+ PROBABILITY THEORY\hfill\color{muted}\normalfont\sffamily\footnotesize
+ Formalization note\quad / \quad 22 December 2026}\vskip5pt\color{line}\hrule}}
+\def\@oddfoot{\vbox{\color{line}\hrule\vskip6pt\hbox to\textwidth{\color{muted}\sffamily
+ \footnotesize Y. Kenan Yılmaz\hfill Rank recovery\quad / \quad\textbf{\thepage}}}}
+\makeatother
+\newcommand{\hd}[2]{\par\addvspace{11pt}{\sffamily\bfseries\large\color{sea}#1\quad\color{ink}#2\par}\nobreak}
+\newcommand{\lead}[1]{{\sffamily\bfseries\small\color{sea}#1}\enspace}
+\newcommand{\code}[1]{\mbox{\texttt{\detokenize{#1}}}}
+\newcommand{\E}{\mathbb E}
+\newcommand{\R}{\mathbb R}
+\newcommand{\dd}{\,\mathrm d}
+\newcommand{\ee}{\mathrm e}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{7pt}
+\linespread{1.115}
+\setlength{\abovedisplayskip}{7pt}
+\setlength{\belowdisplayskip}{7pt}
+\setlength{\abovedisplayshortskip}{4pt}
+\setlength{\belowdisplayshortskip}{5pt}
+\setlength{\emergencystretch}{1.2em}
+\raggedbottom
+\begin{document}
+\color{ink}
+{\fontsize{23}{27}\selectfont\bfseries Recovering order statistics from\\count moments on a finite grid\par}
+\vspace{5pt}
+{\sffamily\textbf{Y. Kenan Yılmaz}\quad
+\small\href{https://orcid.org/0009-0003-0368-556X}{ORCID\enspace 0009-0003-0368-556X}\par}
+\vspace{6pt}
+\lead{Abstract}A café records how many of three coffees are ready by each minute. If it
+keeps only the mean and second raw moment of these counts, can we recover the waiting
+time distribution for the second coffee? With distinct completion times drawn from five
+possible minutes, always. With six, the answers can differ by as much as 50 percentage
+points. We give the exact number of moment curves needed for arbitrary row and grid
+sizes, construct pairs of laws that disagree at a single grid cut and prove sharp bounds
+at the first failure of uniqueness. We also give a test for recovery from two curves on
+larger grids. The main results are formalized in Lean~4.
+
+\hd{1}{How many curves suffice?}
+Fix a real grid $G=\{y_1<\cdots<y_m\}$ and $1\le n\le m$. A random row consists of
+$n$ distinct grid values $X_{(1)}<\cdots<X_{(n)}$. Any probability law on such rows
+is allowed. Equivalently, choose among finitely many rows with positive weights
+summing to one. Rows can share values and some grid values may be unused.
+
+At each threshold $t\in\R$, define the count $H_t$ and observe its first $k\ge0$ moments.
+\[
+ H_t=\#\{r:X_{(r)}\le t\},\qquad \nu_p(t)=\E[H_t^p]\quad(1\le p\le k).
+\]
+Here $\nu_1(t)=\E H_t$ and $\nu_2(t)=\E[H_t^2]$ are the mean and second raw moment. Normalization gives $\nu_0(t)=1$.
+Our targets are the marginal cumulative distribution functions (CDFs)
+\[
+ F_r(t)=\Pr(X_{(r)}\le t)=\Pr(H_t\ge r),\qquad 1\le r\le n.
+\]
+We ask whether any two laws with identical moment curves must have identical
+rank CDFs. The joint law of the row is outside the scope of this question.
+
+\lead{Theorem 1}The least number of consecutive moment curves, starting at order
+one, that guarantees recovery of every rank CDF for every law on $G$ is
+{\color{sea}\[
+ \boxed{\displaystyle k_{\min}=\min\{n,m-n\}.}
+\]}
+The two quantities count the occupied and unoccupied grid positions in each row.
+In particular, for $n\ge3$ two curves always suffice exactly when $m\le n+2$.
+If $m=n$ the row is fixed and no curves are needed.
+
+\lead{Contribution}The difficulty in proving necessity is that counts at different
+thresholds must all come from the same random row. We realize the ambiguity at
+one cut by changing a single entry in each paired row. The count at every other cut
+then agrees even before averaging. This also yields simultaneous sharp bounds for
+the individual ranks in Theorem~2.
+
+\newpage
+\hd{2}{Proof of the cutoff}
+Cut $j$ consists of all thresholds $t$ with exactly $j$ grid values at or below $t$.
+For $0<j<m$ this is the interval $[y_j,y_{j+1})$. At any cut put
+\[
+ L=\max\{0,n-(m-j)\},\qquad U=\min\{n,j\},\qquad d=U-L.
+\]
+There are $j$ available positions on the left and $m-j$ on the right, so the possible
+counts are precisely $L,L+1,\ldots,U$. Their range has width $d$.
+
+\lead{Sufficiency}For $L\le h\le U$, polynomial interpolation gives
+\[
+ \Pr(H_t=h)=\E\!\left[\prod_{\substack{L\le b\le U\\b\ne h}}
+                      \frac{H_t-b}{h-b}\right].
+\]
+The product is one at $h$ and zero at all other possible counts. Its degree is $d$,
+so the moments through order $d$ at this cut determine every count probability.
+Summing the masses for $h\ge r$ recovers $F_r(t)$. Now $d\le n$ and
+$d\le j-(n-m+j)=m-n$. At $j=n$ we have $d=\min\{n,m-n\}$.
+This proves sufficiency, including $d=0$ with an empty product.
+
+\lead{Necessity at any cut with $d>k$}Fix such a cut. It is interior. Choose any
+integer $a$ with $L\le a\le U-k-1$. For each $i=0,\ldots,k$, give the pair of rows
+with index $i$ weight $w_i=2^{-k}\binom{k}{i}$ in their respective laws. First choose
+$n-1$ grid values in common, comprising
+\[
+ a+i\text{ values below }y_j,\qquad n-1-a-i\text{ values above }y_{j+1}.
+\]
+These choices fit because $a+i\le j-1$ and $0\le n-1-a-i\le m-j-1$.
+If $i$ is even, add $y_j$ in law A and $y_{j+1}$ in law B. If $i$ is odd, reverse
+the choices. Sort each row. The weights sum to one by the binomial theorem.
+
+Outside this cut the two counts agree in each pair. Inside, they are $a+i$ and
+$a+i+1$ in alternating order. For $1\le p\le k$ the moment difference is
+\[
+ \nu_{p,A}(t)-\nu_{p,B}(t)
+ =2^{-k}\sum_{i=0}^k(-1)^i\binom{k}{i}
+       \big[(a+i+1)^p-(a+i)^p\big]=0.
+\]
+Indeed, the bracket has degree at most $k-1$ in $i$. Its $k$th forward difference
+vanishes since each difference lowers the degree. For $k=0$ no positive moment
+constraints are imposed. At rank $a+i+1$ only pair $i$ changes the tail probability, so
+{\color{sea}\[
+ F_{a+i+1,A}(t)-F_{a+i+1,B}(t)=(-1)^i\,2^{-k}\binom{k}{i}.
+ \tag{1}
+\]}
+Taking a cut of maximum width proves the converse of Theorem~1.
+\hfill$\mdlgwhtsquare$
+
+\newpage
+\hd{3}{How far apart can the answers be?}
+\lead{Theorem 2}Suppose $d=k+1$, one step beyond the width that $k$ moments
+always resolve. For two laws with equal moments through order $k$ at this cut,
+{\color{sea}\[
+ \boxed{\displaystyle |F_{L+i+1,A}(t)-F_{L+i+1,B}(t)|
+                  \le 2^{-k}\binom{k}{i},\qquad i=0,\ldots,k.}
+\]}
+One pair attains all bounds simultaneously, even with identical moment curves
+through order $k$ everywhere and identical count distributions at every other cut.
+
+\lead{Proof}Write $D_b=\Pr_A(H_t=L+b)-\Pr_B(H_t=L+b)$ for $0\le b\le k+1$.
+The moment equations, including normalization, are
+$\sum_b D_b(L+b)^p=0$ for $0\le p\le k$. The matrix has rank $k+1$ because
+its first $k+1$ columns form a nonsingular Vandermonde matrix. The alternating
+binomial vector annihilates these powers by the same finite difference argument
+as in Section~2. It therefore spans the one-dimensional nullspace, giving
+\[
+ D_b=c(-1)^b\binom{k+1}{b},\qquad
+ 2^{k+1}|c|=\sum_b|D_b|\le 2.
+\]
+Summing from $b=i+1$ to $k+1$ and using Pascal's identity cancels consecutive
+terms and gives $c(-1)^{i+1}\binom{k}{i}$ for the rank CDF difference. Equation~(1)
+with $a=L$ attains the bounds.\hfill$\mdlgwhtsquare$
+
+\hd{4}{Three coffees and six possible minutes}
+Each row lists the minutes when the first, second and third coffees become ready.
+Give each row probability $1/4$. The repeated row represents two equally likely
+days. This is the construction in Section~2 with $k=2$, $j=3$ and $a=0$.
+\begin{center}
+\renewcommand{\arraystretch}{1.13}
+\begin{tabular*}{.93\linewidth}{@{\extracolsep{\fill}}crrcc@{}}
+\toprule
+\textbf{Day}&\textbf{Law A}&\textbf{Law B}&$H_3$ under A&$H_3$ under B\\
+\midrule
+1&$(3,5,6)$&$(4,5,6)$&1&0\\
+2&$(1,4,5)$&$(1,3,5)$&1&2\\
+3&$(1,4,5)$&$(1,3,5)$&1&2\\
+4&$(1,2,3)$&$(1,2,4)$&3&2\\
+\bottomrule
+\end{tabular*}
+\end{center}
+For $t<3$ and $t\ge4$, the paired counts agree. For $3\le t<4$, both columns
+sum to six and their squares sum to twelve. Thus $\nu_1(t)=3/2$ and $\nu_2(t)=3$
+there under both laws. Yet the chance that two or more coffees are ready by
+minute three is
+{\color{sea}\[
+ F_{2,A}(3)=\tfrac14,\qquad F_{2,B}(3)=\tfrac34.
+\]}
+Theorem~2 gives maximum absolute differences of $1/4$, $1/2$ and $1/4$ at the
+three ranks. These four days realize all three. No larger difference for the
+second coffee is possible with three coffees, since $H_t$ always lies in $0,\ldots,3$.
+
+\newpage
+\hd{5}{A test for recovery from two curves on larger grids}
+Theorem~1 is a guarantee across all laws. An individual law may allow recovery
+with fewer curves. Suppose now that $\nu_1(t)$ and $\nu_2(t)$ are available for
+every $t$. Write $\Delta f(y)=f(y)-f(y^-)$ and $d_r=2r-1$. Say the ranks are
+\emph{separated} if each observed value occurs at just one rank across the rows.
+The same value can occur in many rows at that rank.
+
+\lead{Theorem 3}With sums over the observed values $y$, we have
+{\color{sea}\[
+ \sum_y\frac{[\Delta\nu_2(y)]^2}{\Delta\nu_1(y)}
+ \le \sum_{r=1}^n d_r^2,
+ \quad\text{with equality exactly for separated ranks.}
+\]}
+In the equality case the following rule recovers each CDF.
+{\color{sea}\[
+ F_r(t)=\sum_{y\le t}\Delta\nu_1(y)\,
+          \mathbf1\{\Delta\nu_2(y)=(2r-1)\Delta\nu_1(y)\}.
+\]}
+Conversely, if this rule is exact at every rank and threshold, the ranks are separated.
+
+\lead{Proof}Write $p_r(y)=\Pr(X_{(r)}=y)$. A row containing $y$ at rank $r$ changes
+its count from $r-1$ to $r$, so the square changes by $2r-1$. Thus
+\[
+ \Delta\nu_1(y)=\sum_r p_r(y),\qquad \Delta\nu_2(y)=\sum_r d_r p_r(y).
+\]
+The observed values are exactly the positive jumps of $\nu_1$. On this support let
+$g_y=\Delta\nu_2(y)/\Delta\nu_1(y)$. Since $\sum_y p_r(y)=1$, expanding gives
+\[
+ \sum_y\sum_{r=1}^n p_r(y)(d_r-g_y)^2
+    =\sum_{r=1}^n d_r^2-\sum_y\frac{[\Delta\nu_2(y)]^2}{\Delta\nu_1(y)}.
+\]
+The left side vanishes precisely when $p_r(y)>0$ forces $d_r=g_y$. The labels
+$d_r$ are distinct. Under separation the entire mass $\Delta\nu_1(y)$ belongs to
+rank $(1+g_y)/2$, proving the formula. Conversely, taking jumps of the formula
+shows it can assign positive mass at $y$ to at most one rank. Two laws with
+identical curves pass the same test and, if either passes, have the same rank
+CDFs.\hfill$\mdlgwhtsquare$
+
+\lead{Why the cutoff adds information}Take two equally likely rows $(1,2,3)$
+and $(3,4,5)$. At $y=3$ the jumps are $1$ and $3$. Their ratio suggests rank
+two, yet the value occurs only at ranks one and three. Theorem~1 still guarantees
+recovery. At $t=3$ the possible counts are $1,2,3$, with $\nu_1(3)=2$ and
+$\nu_2(3)=5$. Interpolation gives
+\[
+ \Pr(H_3=2)=\E[(H_3-1)(3-H_3)]=4\nu_1(3)-\nu_2(3)-3=0.
+\]
+The mean then fixes equal masses at one and three. Hence $F_2(3)=1/2$.
+Failure of the jump test alone does not establish nonuniqueness.
+
+\newpage
+\hd{6}{A café that keeps only two averages}
+A café prepares three coffees each morning. The times in minutes over four
+equally likely mornings are
+\[
+ (1,3,5),\qquad(2,4,5),\qquad(1,6,7),\qquad(2,6,8).
+\]
+Suppose the original rows are discarded. At each minute the café keeps just the
+average count and the average squared count. How often is the last coffee ready by
+minute five, and how long does the customer wait on average for all three?
+
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular*}{.99\linewidth}{@{\extracolsep{\fill}}lrrrrrrrr@{}}
+\toprule
+\textbf{Minute} $y$ & 1&2&3&4&5&6&7&8\\
+\midrule
+$\nu_1(y)$ &0.5&1&1.25&1.5&2&2.5&2.75&3\\
+$\nu_2(y)$ &0.5&1&1.75&2.5&5&6.5&7.75&9\\
+\midrule
+$4\Delta\nu_1(y)$ &2&2&1&1&2&2&1&1\\
+$4\Delta\nu_2(y)$ &2&2&3&3&10&6&5&5\\
+$g_y$ &1&1&3&3&5&3&5&5\\
+Recovered rank &1&1&2&2&3&2&3&3\\
+\bottomrule
+\end{tabular*}
+\end{center}
+The two rows of averages are the inputs. Subtract consecutive values, starting
+from zero, to obtain the jumps. The sum in Theorem~3 is
+$\sum_y g_y^2\Delta\nu_1(y)=35=1^2+3^2+5^2$. Thus the rank assignments in the
+last row are certified by the averages alone.
+
+Minutes five and six have the same increase in mean count, $1/2$. At minute
+five the second raw moment increases by $5/2$ and at minute six by $3/2$.
+These give $g_5=5$ and $g_6=3$. The completions at minute five are third
+coffees. Those at minute six are second coffees.
+
+Reading the masses in rank three gives probabilities $1/2$, $1/4$ and $1/4$
+at minutes five, seven and eight. The answers are therefore
+{\color{sea}\[
+ F_3(5)=\tfrac12,\qquad
+ \E X_{(3)}=5\cdot\tfrac12+7\cdot\tfrac14+8\cdot\tfrac14
+          =6.25\text{ minutes}.
+\]}
+Here $m=8$ and $n=3$. Three moment curves would guarantee recovery for
+every law on this grid. Two are enough for the observed curves.
+
+\hd{7}{What the test measures}
+Choose a rank $R$ uniformly and independently of the random row, and observe
+$Y=X_{(R)}$. Then $\Pr(Y=y)=\Delta\nu_1(y)/n$ and $\E[d_R\mid Y=y]=g_y$.
+The difference between the two sides of the inequality in Theorem~3 is
+$n\,\E[\mathrm{Var}(d_R\mid Y)]$. It measures exactly how much variation in
+the rank label remains after observing a value. The calculation assumes exact
+curves and distinct times within a morning. Rounding that creates ties within
+a row may invalidate both the count bounds and the jump calculation.
+
+\newpage
+\linespread{1.018}\selectfont\setlength{\parskip}{5pt}
+\hd{8}{Relation to earlier work}
+\lead{Order statistics and moment bounds}The identity $F_r(t)=\Pr(H_t\ge r)$
+belongs to classical order statistics [1]. At fixed $t$, bounds for at least $r$ events
+from binomial moments are a discrete moment problem [2,3]. For instance,
+$\E\binom{H_t}{2}=(\nu_2(t)-\nu_1(t))/2$. Okolewski and Blazejczyk-Okolewska [4]
+use factorial moments of counts to bound joint order-statistic probabilities under
+limited independence. Interpolation and finite differences are classical tools.
+
+\lead{The closest comparison}For $k+1$ events of probability $1/2$ under $k$-wise
+independence, Natarajan, Ramachandra and Tan [5] give the same width
+$2^{-k}\binom{k}{i}$ for the probability of at least $i+1$ events ($k\ge1$). The
+$1/4$ and $3/4$ endpoints in Section~4 thus have a precedent. Theorem~2 gives the worst-case bound
+for any shared moments, without independence assumptions. Our
+construction embeds the extremal counts in increasing rows on any admissible
+grid cut while fixing every other cut. This yields the necessity in Theorem~1.
+
+\lead{The equality test}For the channel taking rank $r$ to value $y$ with probability
+$p_r(y)$, input probabilities $1/n$ and $d_r/n^2$ produce output probabilities
+$A_y=\Delta\nu_1(y)/n$ and $B_y=\Delta\nu_2(y)/n^2$. Thus
+$1+\chi^2(B\Vert A)=\sum_y B_y^2/A_y$ is the left side of Theorem~3 divided by
+$n^3$. Its input analogue gives the right side with the same scaling. This is a
+finite instance of data processing for divergences [6]. The recovery
+formula spells out what equality implies for the observed curves. We make no
+claim of historical priority.
+
+\hd{9}{Formal verification}
+\code{RankRecovery.Grid.threshold_iff} proves Theorem~1 in Lean~4.
+\code{cut_identified} handles one cut. The proofs of \code{gap_bound} and
+\code{hidden_cut} establish the bound and its attainment in Theorem~2.
+In \code{RankRecovery.Law}, \code{certificate}, \code{reconstruct}, \code{exact_iff} and
+\code{identified} cover Theorem~3. The six-minute pair is checked in
+\code{RankRecovery.Example}. Lean uses zero-based columns and direct finite sums.
+The remaining examples and interpretations are expository.
+See also MathEconLib [7] for the count event and an independent-sample CDF.
+
+\lead{Replay}The accompanying archive includes the commands, source and audit.
+Lean 4.24.0 with Mathlib v4.24.0 reported only \code{propext}, \code{Classical.choice}
+and \code{Quot.sound} for the 34 audited declarations.
+
+For transparency, I received substantial AI assistance from OpenAI's ChatGPT environment in developing the formalization and preparing the accompanying note.
+
+\par\addvspace{9pt}{\sffamily\bfseries\large\color{ink}References\par}
+{\small\setlength{\parskip}{3pt}
+[1]\enspace B. C. Arnold, N. Balakrishnan and H. N. Nagaraja.
+\href{https://doi.org/10.1137/1.9780898719062.ch3}{\emph{A First Course in Order Statistics}}, ch.~3, “Discrete Order Statistics.” SIAM, 2008, pp.~41--61.\par
+[2]\enspace A. Prékopa. \href{https://ideas.repec.org/a/inm/oropre/v38y1990i2p227-239.html}{Sharp bounds on probabilities using linear programming}.
+\emph{Operations Research} 38 (1990), 227--239.\par
+[3]\enspace L. Gao and A. Prékopa. \href{https://files.ele-math.com/articles/mia-05-35.pdf}{Lower and upper bounds for the probability that at least $r$ and exactly $r$ out of $n$ events occur}. \emph{Mathematical Inequalities \& Applications} 5 (2002), 315--333.\par
+[4]\enspace A. Okolewski and B. Blazejczyk-Okolewska. \href{https://doi.org/10.3390/e27121250}{Tight bounds for joint distribution functions of order statistics under $k$-independence}. \emph{Entropy} 27 (2025), 1250, §2.\par
+[5]\enspace K. Natarajan, A. Ramachandra and C. Tan. \href{https://doi.org/10.1016/j.orl.2023.01.004}{Probability bounds for $n$ random events under $(n-1)$-wise independence}. \emph{Operations Research Letters} 51 (2023), 116--122, Lemma~12 and Theorem~13.\par
+[6]\enspace F. Liese and I. Vajda. \href{https://library.utia.cas.cz/separaty/2009/SI/vajda-fdivergences\%20sufficiency\%20deficiency\%20and\%20testing\%20of\%20hypotheses.pdf}{$f$-Divergences: Sufficiency, Deficiency and Testing of Hypotheses}. In \emph{Advances in Inequalities from Probability Theory and Statistics}, 2009, pp.~131--173, Theorem~4.2.\par
+[7]\enspace MathEconLib. \href{https://mathecon.dev/docs/MathEconLib/Statistics/OrderStatistics.html}{\emph{Order Statistics}}, Lean documentation, \code{orderStatistics_le_iff} and \code{cdf_val}.\par}
+\end{document}
